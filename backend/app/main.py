@@ -8,6 +8,7 @@ upstream never yields an empty screen.
 from __future__ import annotations
 
 import asyncio
+import os
 
 import httpx
 from fastapi import FastAPI, Query
@@ -16,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .cache import read as cache_read, write as cache_write
 from .models import Intelligence
 from .services import clinicaltrials, openfda, synthesis
+from .voice_api import router as voice_router
 
 app = FastAPI(
     title="PharmaScope · Live Competitive Intelligence API",
@@ -26,10 +28,11 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5180,http://localhost:5190").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(voice_router)
 
 INDICATION_HINTS = (
     "cancer", "obesity", "diabetes", "asthma", "alzheimer", "depression",
@@ -65,15 +68,30 @@ async def intelligence(
 
     sources, degraded = [], False
     trials, total, regulatory, safety = [], 0, None, []
+    unavailable: list[str] = []
 
     try:
         async with httpx.AsyncClient(headers={"User-Agent": "PharmaScope/2.0"}) as client:
             ct_task = clinicaltrials.fetch(client, q)
             label_task = openfda.fetch_label(client, q)
             safety_task = openfda.fetch_safety(client, q)
-            (trials, total), regulatory, safety = await asyncio.gather(
-                ct_task, label_task, safety_task)
-        sources = ["ClinicalTrials.gov API v2", "openFDA (label + FAERS)"]
+            found, label, events = await asyncio.gather(
+                ct_task, label_task, safety_task, return_exceptions=True)
+        if isinstance(found, BaseException):
+            raise found
+        trials, total = found
+        sources = ["ClinicalTrials.gov API v2"]
+        # An openFDA outage must never read as "no label exists".
+        if isinstance(label, BaseException):
+            unavailable.append("openFDA label")
+        else:
+            regulatory = label
+        if isinstance(events, BaseException):
+            unavailable.append("openFDA safety")
+        else:
+            safety = events
+        if len(unavailable) < 2:
+            sources.append("openFDA")
     except Exception:
         # Graceful degradation: serve last good payload regardless of age.
         stale = cache_read(cache_key, allow_stale=True)
@@ -87,8 +105,8 @@ async def intelligence(
     payload = synthesis.build(
         query=q, resolved_type=resolved_type, trials=trials, total=total,
         regulatory=regulatory, safety=safety, sources=sources,
-        cached=False, degraded=degraded)
+        cached=False, degraded=degraded, unavailable=unavailable)
 
-    if trials:
+    if trials and not unavailable:
         cache_write(cache_key, payload)
     return payload

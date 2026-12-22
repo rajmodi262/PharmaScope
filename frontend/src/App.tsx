@@ -10,12 +10,14 @@ import { PipelineFunnel, SponsorChart, MomentumChart } from "./components/Charts
 import AnalystBrief from "./components/AnalystBrief";
 import { RegulatoryCard, SafetyPanel } from "./components/RegulatorySafety";
 import TrialTable from "./components/TrialTable";
+import VoiceLine from "./components/VoiceLine";
 
 export default function App() {
   const [data, setData] = useState<Intelligence | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<"research" | "voice">("research");
 
   const run = async (q: string) => {
     setLoading(true);
@@ -74,12 +76,25 @@ export default function App() {
               </div>
             </div>
           </div>
+          <nav className="flex gap-1 text-sm">
+            {(["research", "voice"] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                aria-current={tab === t ? "page" : undefined}
+                className={`rounded-lg px-3 py-1.5 capitalize ${tab === t ? "bg-ink-800 text-white" : "text-slate-400 hover:text-white"}`}
+              >
+                {t}
+              </button>
+            ))}
+          </nav>
           <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-500">
             <Database className="w-3.5 h-3.5" />
             ClinicalTrials.gov · openFDA · live
           </div>
         </header>
 
+        {tab === "voice" ? <VoiceLine /> : <>
         {/* Hero (collapses once results arrive) */}
         <AnimatePresence>
           {!hasResults && (
@@ -157,7 +172,7 @@ export default function App() {
               </div>
             </div>
 
-            <StatCards summary={data.summary} />
+            <StatCards summary={data.summary} meta={data.meta} />
 
             {/* Analyst brief — the hero deliverable */}
             <div className="flex items-center justify-between pt-2">
@@ -181,8 +196,8 @@ export default function App() {
             </div>
 
             <div className="grid lg:grid-cols-2 gap-4">
-              <RegulatoryCard reg={data.regulatory} delay={0} />
-              <SafetyPanel safety={data.safety} delay={0.08} />
+              <RegulatoryCard reg={data.regulatory} unknown={data.meta.unavailable?.includes("openFDA label")} delay={0} />
+              <SafetyPanel safety={data.safety} unknown={data.meta.unavailable?.includes("openFDA safety")} delay={0.08} />
             </div>
 
             <TrialTable trials={data.trials} delay={0} />
@@ -199,6 +214,7 @@ export default function App() {
             </div>
           </motion.div>
         )}
+        </>}
       </div>
     </div>
   );

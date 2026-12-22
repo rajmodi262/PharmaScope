@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Activity, FlaskConical, Beaker, Building2, BadgeCheck } from "lucide-react";
-import type { Summary } from "../api";
+import type { Meta, Summary } from "../api";
 import AnimatedNumber from "./AnimatedNumber";
 
 const fade = {
@@ -46,7 +46,10 @@ function Card({
   );
 }
 
-export default function StatCards({ summary }: { summary: Summary }) {
+export default function StatCards({ summary, meta }: { summary: Summary; meta: Meta }) {
+  const fda = summary.approved ? "Label found"
+    : meta.unavailable?.includes("openFDA label") ? "Unknown"
+    : meta.resolved_type === "indication" ? "Not a drug" : "No label found";
   return (
     <motion.div
       initial="hidden"
@@ -72,7 +75,7 @@ export default function StatCards({ summary }: { summary: Summary }) {
           FDA status
         </div>
         <div className="mt-3 text-2xl font-bold text-white">
-          {summary.approved ? "On market" : "No approval"}
+          {fda}
         </div>
       </motion.div>
     </motion.div>

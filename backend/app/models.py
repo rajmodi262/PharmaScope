@@ -75,6 +75,7 @@ class Meta(BaseModel):
     sources: List[str]
     cached: bool
     degraded: bool = False           # served from fallback after a live failure
+    unavailable: List[str] = Field(default_factory=list)  # sources that failed: unknown, not "none"
     fetched_at: str
 
 

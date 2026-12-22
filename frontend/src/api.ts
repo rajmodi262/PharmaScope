@@ -46,6 +46,7 @@ export interface Meta {
   sources: string[];
   cached: boolean;
   degraded: boolean;
+  unavailable?: string[];
   fetched_at: string;
 }
 
@@ -75,4 +76,40 @@ export async function fetchIntelligence(
     throw new Error(`API ${res.status}: ${body.slice(0, 160) || res.statusText}`);
   }
   return res.json();
+}
+
+// Voice line. Mirrors GET /api/voice/dashboard in backend/app/voice_api.py.
+
+export interface VoiceCall {
+  id: string;
+  ended_reason: string | null;
+  seconds: number | null;
+  outcome: string;
+  truth: { checked: number; matched: number; misses: string[] } | null;
+  tools: { name: string; ok: boolean; ms: number; detail: string; text: string }[];
+}
+
+export interface VoiceDashboard {
+  outage: boolean;
+  metrics: {
+    calls: number; contained: number; containable: number; safety_handoffs: number;
+    avg_seconds: number | null; tool_errors: number; tool_calls: number;
+    numbers_checked: number; numbers_matched: number;
+  };
+  calls: VoiceCall[];
+}
+
+export async function fetchVoice(): Promise<VoiceDashboard> {
+  const res = await fetch("/api/voice/dashboard");
+  if (!res.ok) throw new Error(`API ${res.status}`);
+  return res.json();
+}
+
+export async function setVoiceOutage(on: boolean): Promise<void> {
+  const res = await fetch("/api/voice/outage", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ on }),
+  });
+  if (!res.ok) throw new Error(`API ${res.status}`);
 }

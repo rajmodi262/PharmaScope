@@ -2,7 +2,7 @@ import { ShieldCheck, Pill, AlertOctagon } from "lucide-react";
 import type { Regulatory, SafetySignal } from "../api";
 import Panel from "./Panel";
 
-export function RegulatoryCard({ reg, delay }: { reg: Regulatory; delay: number }) {
+export function RegulatoryCard({ reg, unknown, delay }: { reg: Regulatory; unknown?: boolean; delay: number }) {
   return (
     <Panel
       title="Regulatory profile"
@@ -37,15 +37,16 @@ export function RegulatoryCard({ reg, delay }: { reg: Regulatory; delay: number 
         </div>
       ) : (
         <div className="text-sm text-slate-400">
-          No approved FDA label matched this query — likely investigational,
-          pre-approval, or an indication-level search.
+          {unknown
+            ? "openFDA did not respond, so label status is unknown."
+            : "No openFDA label matched this as a drug name. Labels are searched by drug, not disease."}
         </div>
       )}
     </Panel>
   );
 }
 
-export function SafetyPanel({ safety, delay }: { safety: SafetySignal[]; delay: number }) {
+export function SafetyPanel({ safety, unknown, delay }: { safety: SafetySignal[]; unknown?: boolean; delay: number }) {
   const max = Math.max(...safety.map((s) => s.count), 1);
   return (
     <Panel
@@ -55,7 +56,7 @@ export function SafetyPanel({ safety, delay }: { safety: SafetySignal[]; delay: 
       delay={delay}
     >
       {safety.length === 0 ? (
-        <div className="text-sm text-slate-400">No aggregated adverse-event data available.</div>
+        <div className="text-sm text-slate-400">{unknown ? "openFDA did not respond." : "No aggregated adverse-event data available."}</div>
       ) : (
         <ul className="space-y-2.5">
           {safety.slice(0, 7).map((s) => (

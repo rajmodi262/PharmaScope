@@ -30,7 +30,8 @@ def _year(date: Optional[str]) -> Optional[int]:
 
 def build(query: str, resolved_type: str, trials: List[dict], total: int,
           regulatory: Optional[dict], safety: List[dict],
-          sources: List[str], cached: bool, degraded: bool) -> dict:
+          sources: List[str], cached: bool, degraded: bool,
+          unavailable: Optional[List[str]] = None) -> dict:
     n = len(trials)
 
     # ---- pipeline funnel
@@ -59,7 +60,7 @@ def build(query: str, resolved_type: str, trials: List[dict], total: int,
                                 "routes": [], "indication": None}
 
     brief = _brief(query, resolved_type, n, total, pipeline, sponsors, late_stage,
-                   active, regulatory, safety)
+                   active, regulatory, safety, "openFDA label" in (unavailable or []))
 
     return {
         "summary": {
@@ -84,13 +85,14 @@ def build(query: str, resolved_type: str, trials: List[dict], total: int,
             "sources": sources,
             "cached": cached,
             "degraded": degraded,
+            "unavailable": unavailable or [],
             "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         },
     }
 
 
 def _brief(query, rtype, n, total, pipeline, sponsors, late_stage, active,
-           regulatory, safety) -> dict:
+           regulatory, safety, label_unknown=False) -> dict:
     insights, opps, threats = [], [], []
     q = query.title()
     pc = {p["phase"]: p["count"] for p in pipeline}
@@ -127,10 +129,13 @@ def _brief(query, rtype, n, total, pipeline, sponsors, late_stage, active,
         threats.append(
             "Branded incumbents already hold the indication — new entrants must "
             "differentiate on efficacy, safety, or access to win share.")
-    else:
+    elif label_unknown:
+        insights.append("FDA label status is **unknown**: openFDA did not respond.")
+    elif rtype == "drug" and n:
+        # Labels are searched by drug name, so a miss says nothing about a disease.
         opps.append(
-            f"No FDA-approved label matched **{q}** in openFDA — a potential "
-            f"**white-space / pre-approval** opportunity if late-stage assets read out positively.")
+            f"No openFDA label matched **{q}** as a drug name. If it is a drug, it may be "
+            f"**pre-approval**; confirm with the FDA before treating this as white space.")
 
     if late_stage <= 3 and (pc.get("Phase 1", 0) + pc.get("Phase 2", 0)) >= 5:
         opps.append(
