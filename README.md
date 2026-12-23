@@ -4,7 +4,7 @@ Type a drug or a disease. Get its clinical trials, main sponsors, FDA status and
 
 ![PharmaScope result for semaglutide](docs/images/semaglutide.png)
 
-The data comes live from [ClinicalTrials.gov](https://clinicaltrials.gov) and [openFDA](https://open.fda.gov). On 19 December 2026 a search for semaglutide showed 863 registered trials from 151 sponsors.
+The data comes live from [ClinicalTrials.gov](https://clinicaltrials.gov) and [openFDA](https://open.fda.gov). On 19 December 2026 a search for semaglutide showed 863 registered trials. The 250 most recently updated of them came from 151 sponsors.
 
 ## How it works
 
@@ -49,12 +49,14 @@ flowchart LR
 
 ## Limits
 
-- The page profiles the 250 most recently updated trials, not all of them.
+- Only "Registered trials" counts everything. Phases, activity, sponsors and starts per year come from the 250 most recently updated trials. For a big topic the "Research momentum" line therefore looks much steeper than the real growth.
+- "Label found" means that openFDA has a label with this name. It is not proof of an FDA approval: homeopathic products have labels too.
+- For some drugs, semaglutide among them, the side-effect box stays empty although reports exist. The search uses a field that is missing for them.
 - Side-effect reports show what people reported. They do not prove that a drug caused it.
 - 41 automatic tests cover the server. The web page has none.
 
 ## Older coursework in this repository
 
-`app.py` is an earlier Streamlit app. It forecasts GDP from World Bank data with ten models and holds a drug-sales model. Sales for 2024 come from company reports. Earlier years and forecasts are modelled. It will move to its own repository.
+`app.py` is an earlier Streamlit app. It holds a drug-sales model and ten GDP models. **Do not use the GDP models:** the answer was among their inputs, and a data-cleaning step gave countries the numbers of other countries, so their near-perfect scores mean nothing. Sales for 2024 come from company reports. Earlier years and forecasts are modelled. It will move to its own repository.
 
 Licence: [MIT](LICENSE)
